@@ -1,0 +1,214 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Business {
+  id          String   @id @default(uuid())
+  name        String
+  industry    String
+  location    String
+  ownerName   String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  users       User[]
+  products    Product[]
+  customers   Customer[]
+  employees   Employee[]
+  suppliers   Supplier[]
+  orders      PurchaseOrder[]
+  notifications Notification[]
+  activityLogs ActivityLog[]
+}
+
+model User {
+  id         String   @id @default(uuid())
+  name       String
+  email      String   @unique
+  password   String
+  role       String   @default("STAFF")
+  businessId String
+  createdAt  DateTime @default(now())
+
+  business   Business @relation(fields: [businessId], references: [id])
+}
+
+model Product {
+  id           String   @id @default(uuid())
+  name         String
+  sku          String
+  category     String
+  description  String?
+  quantity     Int      @default(0)
+  reorderLevel Int      @default(10)
+  unitPrice    Float    @default(0)
+  supplierId   String?
+  status       String   @default("IN_STOCK")
+  businessId   String
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  business     Business @relation(fields: [businessId], references: [id])
+  transactions InventoryTransaction[]
+}
+
+model InventoryTransaction {
+  id               String   @id @default(uuid())
+  productId        String
+  type             String
+  quantity         Int
+  previousQuantity Int
+  newQuantity      Int
+  reason           String?
+  userId           String
+  userName         String
+  businessId       String
+  createdAt        DateTime @default(now())
+
+  product Product @relation(fields: [productId], references: [id])
+}
+
+model Customer {
+  id                   String   @id @default(uuid())
+  name                 String
+  email                String
+  phone                String?
+  company              String?
+  category             String   @default("RETAIL")
+  leadStatus           String   @default("NEW_LEAD")
+  assignedEmployeeId   String?
+  assignedEmployeeName String?
+  lastInteraction      DateTime?
+  nextFollowUp         DateTime?
+  notes                String?
+  businessId           String
+  createdAt            DateTime @default(now())
+  updatedAt            DateTime @updatedAt
+
+  business     Business @relation(fields: [businessId], references: [id])
+  interactions CustomerInteraction[]
+}
+
+model CustomerInteraction {
+  id         String   @id @default(uuid())
+  customerId String
+  type       String   @default("NOTE")
+  notes      String
+  userId     String
+  userName   String
+  createdAt  DateTime @default(now())
+
+  customer Customer @relation(fields: [customerId], references: [id])
+}
+
+model Employee {
+  id          String   @id @default(uuid())
+  employeeId  String
+  name        String
+  department  String
+  designation String
+  email       String
+  phone       String?
+  status      String   @default("ACTIVE")
+  businessId  String
+  createdAt   DateTime @default(now())
+
+  business    Business   @relation(fields: [businessId], references: [id])
+  attendance  Attendance[]
+}
+
+model Attendance {
+  id         String   @id @default(uuid())
+  employeeId String
+  date       String
+  checkIn    DateTime?
+  checkOut   DateTime?
+  status     String   @default("PRESENT")
+  notes      String?
+  businessId String
+  createdAt  DateTime @default(now())
+
+  employee Employee @relation(fields: [employeeId], references: [id])
+}
+
+model Supplier {
+  id          String   @id @default(uuid())
+  name        String
+  contactName String?
+  email       String?
+  phone       String?
+  address     String?
+  status      String   @default("ACTIVE")
+  businessId  String
+  createdAt   DateTime @default(now())
+
+  business Business       @relation(fields: [businessId], references: [id])
+  orders   PurchaseOrder[]
+}
+
+model PurchaseOrder {
+  id               String   @id @default(uuid())
+  orderId          String
+  supplierId       String
+  status           String   @default("PLACED")
+  orderDate        DateTime @default(now())
+  expectedDelivery DateTime
+  actualDelivery   DateTime?
+  totalAmount      Float    @default(0)
+  notes            String?
+  businessId       String
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  business  Business    @relation(fields: [businessId], references: [id])
+  supplier  Supplier    @relation(fields: [supplierId], references: [id])
+  items     OrderItem[]
+}
+
+model OrderItem {
+  id          String @id @default(uuid())
+  orderId     String
+  productName String
+  quantity    Int
+  unitPrice   Float
+
+  order PurchaseOrder @relation(fields: [orderId], references: [id])
+}
+
+model Notification {
+  id          String   @id @default(uuid())
+  type        String
+  priority    String   @default("INFO")
+  title       String
+  description String
+  relatedId   String?
+  relatedType String?
+  isRead      Boolean  @default(false)
+  isResolved  Boolean  @default(false)
+  businessId  String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  business Business @relation(fields: [businessId], references: [id])
+}
+
+model ActivityLog {
+  id            String   @id @default(uuid())
+  userId        String
+  userName      String
+  action        String
+  entity        String
+  entityId      String
+  previousValue String?
+  newValue      String?
+  description   String
+  businessId    String
+  createdAt     DateTime @default(now())
+
+  business Business @relation(fields: [businessId], references: [id])
+}
